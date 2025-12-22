@@ -8,6 +8,7 @@
 #include <vector>
 #include <iostream>
 #include <string>
+#include "gifski.h"
 
 const int x = 0;
 const int y = 0;
@@ -55,8 +56,26 @@ void ConvertBgrToNv12(const uint8_t* bgr, int width, int height, int bgr_stride,
     }
 }
 
+void drawCursor(HDC hMemDC) {
+    //// 手动绘制光标
+    CURSORINFO cursorInfo = { sizeof(CURSORINFO) };
+    if (GetCursorInfo(&cursorInfo)) {
+        if (cursorInfo.flags == CURSOR_SHOWING) {
+            // 转换为相对于截图区域的坐标
+            int localX = cursorInfo.ptScreenPos.x - x;
+            int localY = cursorInfo.ptScreenPos.y - y;
+            // 检查光标是否在截图区域内
+            if (localX >= 0 && localX < width && localY >= 0 && localY < height) {
+                // 将图标绘制到内存 DC 上
+                DrawIconEx(hMemDC, localX, localY,cursorInfo.hCursor,0,0,0,
+                    nullptr,DI_NORMAL|DI_DEFAULTSIZE);
+            }
+        }
+    }
+}
 
-int record() {
+int recordMP4() {
+    MFStartup(MF_VERSION);
     // 1. 创建 Sink Writer
     IMFSinkWriter* sinkWriter = nullptr;
     MFCreateSinkWriterFromURL(L"output.mp4", nullptr, nullptr, &sinkWriter);
@@ -104,7 +123,6 @@ int record() {
     // 模拟你的 BGR 图像（每帧）
     std::vector<uint8_t> bgr_buffer(width * height * 3);
 
-
     HDC hScreenDC = GetDC(nullptr);               // 屏幕 DC
     HDC hMemDC = CreateCompatibleDC(hScreenDC);   // 内存 DC
     HBITMAP hBitmap = CreateCompatibleBitmap(hScreenDC, width, height);
@@ -121,30 +139,8 @@ int record() {
 
     for (UINT32 i = 0; i < frameCount; ++i) {
         BitBlt(hMemDC, 0, 0, width, height, hScreenDC, x, y, SRCCOPY);
-        // 手动绘制光标
-        CURSORINFO cursorInfo = { sizeof(CURSORINFO) };
-        if (GetCursorInfo(&cursorInfo)) {
-            if (cursorInfo.flags == CURSOR_SHOWING) {
-                // 转换为相对于截图区域的坐标
-                int localX = cursorInfo.ptScreenPos.x - x;
-                int localY = cursorInfo.ptScreenPos.y - y;
-                // 检查光标是否在截图区域内
-                if (localX >= 0 && localX < width && localY >= 0 && localY < height) {
-                    // 将图标绘制到内存 DC 上
-                    DrawIconEx(
-                        hMemDC,
-                        localX, localY,          // 绘制位置（光标热点对齐）
-                        cursorInfo.hCursor,
-                        0, 0,                    // 使用默认大小
-                        0,
-                        nullptr,
-                        DI_NORMAL | DI_DEFAULTSIZE
-                    );
-                }
-            }
-        }
+        drawCursor(hMemDC);
         GetDIBits(hMemDC, hBitmap, 0, height, bgr_buffer.data(), &bmi, DIB_RGB_COLORS);
-
         // 转换 BGR → NV12
         ConvertBgrToNv12(bgr_buffer.data(), width, height, width * 3,
             y_plane, uv_plane, y_stride, uv_stride);
@@ -185,6 +181,39 @@ int record() {
 	return 0;
 }
 
+void recordGIF() {
+    GifskiSettings setting;
+    setting.fast = true;
+    setting.height = height;
+    setting.width = width;
+    setting.repeat = true;
+    setting.quality = 80;
+    gifski* encoder = gifski_new(&setting);
+    gifski_set_file_output(encoder, "output.gif");
+    std::vector<unsigned char> rgba_buffer(width * height * 4);
+    HDC hScreenDC = GetDC(nullptr);               // 屏幕 DC
+    HDC hMemDC = CreateCompatibleDC(hScreenDC);   // 内存 DC
+    HBITMAP hBitmap = CreateCompatibleBitmap(hScreenDC, width, height);
+    HGDIOBJ hOldBitmap = SelectObject(hMemDC, hBitmap);
+    BITMAPINFO bmi = { sizeof(BITMAPINFOHEADER), width, -height, 1, 32, BI_RGB, (DWORD)width * 4 * height, 0, 0, 0, 0 };
+    for (UINT32 i = 0; i < frameCount; ++i) {
+        BitBlt(hMemDC, 0, 0, width, height, hScreenDC, x, y, SRCCOPY);
+		drawCursor(hMemDC);
+        GetDIBits(hMemDC, hBitmap, 0, height, (void*)rgba_buffer.data(), &bmi, DIB_RGB_COLORS);
+        for (size_t i = 0; i < rgba_buffer.size(); i += 4) {
+            std::swap(rgba_buffer[i], rgba_buffer[i + 2]); 
+            rgba_buffer[i + 3] = 255; 
+        }
+        double timestamp_sec = static_cast<double>(i) / fps;
+        gifski_add_frame_rgba(encoder,i, width , height, rgba_buffer.data(),timestamp_sec);
+        Sleep(1000/fps);
+    }
+    gifski_finish(encoder);
+    SelectObject(hMemDC, hOldBitmap);
+    DeleteObject(hBitmap);
+    DeleteDC(hMemDC);
+    ReleaseDC(nullptr, hScreenDC);
+}
 
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, _In_ LPTSTR lpCmdLine, _In_ int nCmdShow)
 {
@@ -193,8 +222,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance
     {
         MessageBox(NULL, L"Failed to initialize COM library", L"Error", MB_OK | MB_ICONERROR);
     }
-    MFStartup(MF_VERSION);
-    record();
+    //recordMP4();
+    recordGIF();
+
     MSG msg;
     while (GetMessage(&msg, NULL, 0, 0))
     {
