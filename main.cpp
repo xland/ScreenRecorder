@@ -57,24 +57,23 @@ void ConvertBgrToNv12(const uint8_t* bgr, int width, int height, int bgr_stride,
 }
 
 void drawCursor(HDC hMemDC) {
-    //// 手动绘制光标
     CURSORINFO cursorInfo = { sizeof(CURSORINFO) };
-    if (GetCursorInfo(&cursorInfo)) {
-        if (cursorInfo.flags == CURSOR_SHOWING) {
-            // 转换为相对于截图区域的坐标
-            int localX = cursorInfo.ptScreenPos.x - x;
-            int localY = cursorInfo.ptScreenPos.y - y;
-            // 检查光标是否在截图区域内
-            if (localX >= 0 && localX < width && localY >= 0 && localY < height) {
-                // 将图标绘制到内存 DC 上
-                DrawIconEx(hMemDC, localX, localY,cursorInfo.hCursor,0,0,0,
-                    nullptr,DI_NORMAL|DI_DEFAULTSIZE);
-            }
+    GetCursorInfo(&cursorInfo);
+    if (cursorInfo.flags == CURSOR_SHOWING) {
+        // 转换为相对于截图区域的坐标
+        int localX = cursorInfo.ptScreenPos.x - x;
+        int localY = cursorInfo.ptScreenPos.y - y;
+        // 检查光标是否在截图区域内
+        if (localX >= 0 && localX < width && localY >= 0 && localY < height) {
+            // 将图标绘制到内存 DC 上
+            DrawIconEx(hMemDC, localX, localY, cursorInfo.hCursor, 0, 0, 0,
+                nullptr, DI_NORMAL|DI_DEFAULTSIZE);
         }
     }
 }
 
-int recordMP4() {
+int recordMP4() 
+{
     MFStartup(MF_VERSION);
     // 1. 创建 Sink Writer
     IMFSinkWriter* sinkWriter = nullptr;
@@ -85,8 +84,6 @@ int recordMP4() {
     MFCreateMediaType(&inputType);
     inputType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
     inputType->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_NV12);
-    //inputType->SetUINT32(MF_MT_WIDTH, width);
-    //inputType->SetUINT32(MF_MT_HEIGHT, height);
     inputType->SetUINT32(MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive);
     MFSetAttributeSize(inputType, MF_MT_FRAME_SIZE, width, height);
     MFSetAttributeRatio(inputType, MF_MT_FRAME_RATE, fps, 1);
@@ -190,22 +187,22 @@ void recordGIF() {
     setting.quality = 80;
     gifski* encoder = gifski_new(&setting);
     gifski_set_file_output(encoder, "output.gif");
-    std::vector<unsigned char> rgba_buffer(width * height * 4);
-    HDC hScreenDC = GetDC(nullptr);               // 屏幕 DC
-    HDC hMemDC = CreateCompatibleDC(hScreenDC);   // 内存 DC
+    uint32_t rowBytes = width * 3;
+    std::vector<unsigned char> bgr_buffer(rowBytes * height);
+    HDC hScreenDC = GetDC(nullptr);  
+    HDC hMemDC = CreateCompatibleDC(hScreenDC); 
     HBITMAP hBitmap = CreateCompatibleBitmap(hScreenDC, width, height);
     HGDIOBJ hOldBitmap = SelectObject(hMemDC, hBitmap);
-    BITMAPINFO bmi = { sizeof(BITMAPINFOHEADER), width, -height, 1, 32, BI_RGB, (DWORD)width * 4 * height, 0, 0, 0, 0 };
+    BITMAPINFO bmi = { sizeof(BITMAPINFOHEADER), width, -height, 1, 24, BI_RGB, (DWORD)width * 4 * height, 0, 0, 0, 0 };
     for (UINT32 i = 0; i < frameCount; ++i) {
         BitBlt(hMemDC, 0, 0, width, height, hScreenDC, x, y, SRCCOPY);
 		drawCursor(hMemDC);
-        GetDIBits(hMemDC, hBitmap, 0, height, (void*)rgba_buffer.data(), &bmi, DIB_RGB_COLORS);
-        for (size_t i = 0; i < rgba_buffer.size(); i += 4) {
-            std::swap(rgba_buffer[i], rgba_buffer[i + 2]); 
-            rgba_buffer[i + 3] = 255; 
+        GetDIBits(hMemDC, hBitmap, 0, height, (void*)bgr_buffer.data(), &bmi, DIB_RGB_COLORS);
+        for (size_t i = 0; i < bgr_buffer.size(); i += 3) {
+            std::swap(bgr_buffer[i], bgr_buffer[i + 2]);
         }
         double timestamp_sec = static_cast<double>(i) / fps;
-        gifski_add_frame_rgba(encoder,i, width , height, rgba_buffer.data(),timestamp_sec);
+        gifski_add_frame_rgb(encoder,i, width, rowBytes, height, bgr_buffer.data(),timestamp_sec);
         Sleep(1000/fps);
     }
     gifski_finish(encoder);
@@ -224,7 +221,6 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance
     }
     //recordMP4();
     recordGIF();
-
     MSG msg;
     while (GetMessage(&msg, NULL, 0, 0))
     {
