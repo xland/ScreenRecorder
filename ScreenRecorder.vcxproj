@@ -131,7 +131,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>
       </AdditionalLibraryDirectories>
-      <AdditionalDependencies>userenv.lib;dwmapi.lib;shlwapi.lib;ole32.lib;uuid.lib;mf.lib;mfreadwrite.lib;mfplat.lib;mfuuid.lib;ws2_32.lib;ntdll.lib;D:\sdk\gifski\target\release\gifski.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>userenv.lib;dwmapi.lib;shlwapi.lib;ole32.lib;uuid.lib;mf.lib;mfreadwrite.lib;mfplat.lib;mfuuid.lib;ws2_32.lib;ntdll.lib;wininet.lib;d3d11.lib;bcrypt.lib;crypt32.lib;Comctl32.lib;Msacm32.lib;strmiids.lib;windowscodecs.lib;propsys.lib;wmcodecdspuuid.lib;dxguid.lib;d2d1.lib;gdiplus.lib;dxgi.lib;D:\sdk\gifski\target\release\gifski.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <Manifest>
       <EnableDpiAwareness>PerMonitorHighDPIAware</EnableDpiAwareness>
@@ -154,7 +154,7 @@
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>D:\sdk\libffmpeg_7.1_msvc17_x64\lib\x64</AdditionalLibraryDirectories>
-      <AdditionalDependencies>userenv.lib;dwmapi.lib;shlwapi.lib;ole32.lib;uuid.lib;mf.lib;mfreadwrite.lib;mfplat.lib;mfuuid.lib;ws2_32.lib;ntdll.lib;D:\sdk\gifski\target\release\gifski.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>userenv.lib;dwmapi.lib;shlwapi.lib;ole32.lib;uuid.lib;mf.lib;mfreadwrite.lib;mfplat.lib;mfuuid.lib;ws2_32.lib;ntdll.lib;wininet.lib;d3d11.lib;bcrypt.lib;crypt32.lib;Comctl32.lib;Msacm32.lib;strmiids.lib;windowscodecs.lib;propsys.lib;wmcodecdspuuid.lib;dxguid.lib;d2d1.lib;gdiplus.lib;dxgi.lib;D:\sdk\gifski\target\release\gifski.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <Manifest>
       <EnableDpiAwareness>PerMonitorHighDPIAware</EnableDpiAwareness>
@@ -162,6 +162,11 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Gif.hpp" />
+    <ClInclude Include="Video.hpp" />
+    <ClInclude Include="VideoSimple.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

@@ -19,4 +19,15 @@
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Video.hpp">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="VideoSimple.hpp">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="Gif.hpp">
+      <Filter>头文件</Filter>
+    </ClInclude>
+  </ItemGroup>
 </Project>
