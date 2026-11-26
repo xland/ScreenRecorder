@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{b7a2f0c1-6d34-4e58-9f27-1c3a8de50b62}</ProjectGuid>
+    <RootNamespace>ScreenRecorder</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <OutDir>$(SolutionDir)Build\$(ProjectName)\$(Configuration)\</OutDir>
+    <IntDir>$(SolutionDir)Build\Temp\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <!-- DUI 公共编译基线：C++20 / /MT / /EHs-c- / /GR- / /utf-8 / W4 + PerMonitorV2 manifest -->
+  <Import Project="..\DUI\DUI.props" />
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <!-- 与 DUI.lib 的 /EHs-c- 保持一致：不生成异常展开表，减小体积（C4530 已在 pch.h 抑制） -->
+      <ExceptionHandling>false</ExceptionHandling>
+      <!-- Release 以体积优先：/O1 比 /O2 小 5~15%，录制场景瓶颈在 D3D/GDI 而非 CPU -->
+      <Optimization Condition="'$(Configuration)'=='Release'">MinSpace</Optimization>
+      <FunctionLevelLinking Condition="'$(Configuration)'=='Release'">true</FunctionLevelLinking>
+      <IntrinsicFunctions Condition="'$(Configuration)'=='Release'">false</IntrinsicFunctions>
+      <AdditionalIncludeDirectories>$(SolutionDir)..\DUI;$(ProjectDir)Src;D:\sdk\gifski;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions Condition="'$(Configuration)'=='Debug'">_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(Configuration)'=='Release'">NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation Condition="'$(Configuration)'=='Debug'">true</GenerateDebugInformation>
+      <GenerateDebugInformation Condition="'$(Configuration)'=='Release'">false</GenerateDebugInformation>
+      <!-- 链接期剔除未引用代码/折叠相同 COMDAT -->
+      <OptimizeReferences Condition="'$(Configuration)'=='Release'">true</OptimizeReferences>
+      <EnableCOMDATFolding Condition="'$(Configuration)'=='Release'">true</EnableCOMDATFolding>
+      <AdditionalDependencies>$(SolutionDir)..\DUI\Build\DUI\$(Configuration)\DUI.lib;mf.lib;mfreadwrite.lib;mfplat.lib;mfuuid.lib;propsys.lib;D:\sdk\gifski\target\release\gifski.lib;ws2_32.lib;ntdll.lib;Userenv.lib;dwmapi.lib;shlwapi.lib;windowscodecs.lib;comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="Src\main.cpp" />
+    <ClCompile Include="Src\Recorder.cpp" />
+    <ClCompile Include="Src\ToolBar.cpp" />
+    <ClCompile Include="Src\SelectionLayer.cpp" />
+    <ClCompile Include="Src\CoverWindow.cpp" />
+    <ClCompile Include="Src\MainApp.cpp" />
+    <ClCompile Include="Src\Cli.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Src\pch.h" />
+    <ClInclude Include="Src\ToolBar.h" />
+    <ClInclude Include="Src\SelectionLayer.h" />
+    <ClInclude Include="Src\CoverWindow.h" />
+    <ClInclude Include="Src\MainApp.h" />
+    <ClInclude Include="Src\Cli.h" />
+    <ClInclude Include="Src\Recorder.h" />
+    <ClInclude Include="Src\Rec\VideoMp4.hpp" />
+    <ClInclude Include="Src\Rec\VideoGif.hpp" />
+    <ClInclude Include="Src\Rec\gifski.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="ScreenRecorder.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Res\logo.ico" />
+    <None Include="Res\iconfont.ttf" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets" />
+</Project>

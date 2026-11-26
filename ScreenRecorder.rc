@@ -1,0 +1,5 @@
+// 主程序图标：exe / 任务栏 / 标题栏统一取这个 ICO。
+1 ICON "Res\\logo.ico"
+
+// 字体图标：由 DUI 从 exe 资源直接加载，不再向 exe 同目录拷贝 ttf。
+IDR_ICONFONT RCDATA "Res\\iconfont.ttf"
