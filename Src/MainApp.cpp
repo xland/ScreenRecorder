@@ -1,8 +1,10 @@
 #include "MainApp.h"
 #include "Cli.h"
 
+#include "DUI/Core/Dispatcher.h"
 #include <algorithm>
 #include <cstdio>
+#include <dwmapi.h>
 
 namespace {
 
@@ -77,10 +79,21 @@ void MainApp::onCountdownTick() {
     tb->showRecording(0, effectiveDuration());
     tb->position(selection_);
     tb->show();
+
+    // 清掉的倒计时数字要等下一轮 RenderFrame 提交、DWM 合成完成后才从屏幕消失。
+    // Drain 在渲染之前，故投递两次：第一次在本轮 Drain（渲染前）执行并再投第二次，
+    // 第二次在下一轮 Drain（上一轮已 Present）执行，DwmFlush 等合成结束后才抓屏。
     const RECT recordRect{ selection_.left, selection_.top, selection_.right, selection_.bottom };
-    recorder_.start(format_, recordRect, format_ == RecordFormat::Mp4 && useSpeaker_,
-                    format_ == RecordFormat::Mp4 && useMic_);
-    recordTimer_ = cover_.SetTimer(1000, [this] { onRecordTick(); });
+    const RecordFormat format = format_;
+    const bool useSpeaker = format == RecordFormat::Mp4 && useSpeaker_;
+    const bool useMic = format == RecordFormat::Mp4 && useMic_;
+    dui::Dispatcher::Shared().Post([this, recordRect, format, useSpeaker, useMic] {
+        dui::Dispatcher::Shared().Post([this, recordRect, format, useSpeaker, useMic] {
+            DwmFlush();
+            recorder_.start(format, recordRect, useSpeaker, useMic);
+            recordTimer_ = cover_.SetTimer(1000, [this] { onRecordTick(); });
+        });
+    });
 }
 
 void MainApp::onRecordTick() {
@@ -90,6 +103,7 @@ void MainApp::onRecordTick() {
 }
 
 void MainApp::onStop() {
+    toolbar_.hide();   // 点击后立即收起工具条，随后等编码收尾并弹保存对话框
     if (recordTimer_) { cover_.KillTimer(recordTimer_); recordTimer_ = 0; }
     const std::wstring path = recorder_.stop();
     if (cliMode_) finishCli(path);

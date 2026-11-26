@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "Recorder.h"
+#include "DUI/Core/Threading.h"
 #include "Rec/VideoMp4.hpp"
 #include "Rec/VideoGif.hpp"
 
@@ -48,6 +49,12 @@ void reportRecordError(bool silent) {
     MessageBoxW(nullptr, L"录制失败，请检查图形设置后重试。", L"ScreenRecorder",
         MB_OK | MB_ICONERROR | MB_TOPMOST | MB_SETFOREGROUND);
 }
+
+// 编码任务无论从哪条路径退出，都点亮事件，保证 stop() 的等待不会悬挂。
+struct DoneGuard {
+    HANDLE done;
+    ~DoneGuard() { SetEvent(done); }
+};
 
 }  // namespace
 
@@ -96,7 +103,10 @@ void Recorder::startMp4(RECT screenRect, bool useSpeaker, bool useMic) {
     mp4Param_->MustEnd = false;
     VideoMp4::setAudio(mp4Param_.get(), useSpeaker, useMic);
 
-    captureThread_ = std::thread([this] {
+    captureDone_ = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    HANDLE done = captureDone_;
+    dui::ThreadPool::Shared().Post([this, done] {
+        DoneGuard guard{ done };
         HRESULT hr = MFStartup(MF_VERSION);
         if (FAILED(hr)) { reportRecordError(silent_); recording_.store(false); return; }
         hr = CoInitializeEx(0, COINIT_APARTMENTTHREADED);
@@ -138,14 +148,17 @@ void Recorder::startGif(RECT screenRect) {
     gifParam_->h = screenRect.bottom - screenRect.top;
     gifParam_->path = dataDirectory() + L"\\temp.gif";
 
-    captureThread_ = std::thread([this] {
+    captureDone_ = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    HANDLE done = captureDone_;
+    dui::ThreadPool::Shared().Post([this, done] {
+        DoneGuard guard{ done };
         VideoGif::createGif(gifParam_.get());
         recording_.store(false);
     });
 }
 
 std::wstring Recorder::stop() {
-    if (!recording_.load()) return L"";
+    if (captureDone_ == nullptr) return L"";
 
     std::wstring filePath;
     if (mp4Param_) {
@@ -156,9 +169,14 @@ std::wstring Recorder::stop() {
         gifParam_->isFinish = true;
         filePath = gifParam_->path;
     }
-    if (captureThread_.joinable()) captureThread_.join();
+    // 无论任务是否已自行结束都等它收尾：线程由 DUI 线程池托管，不再有
+    // std::thread joinable 析构触发 terminate 的问题。
+    WaitForSingleObject(captureDone_, INFINITE);
+    CloseHandle(captureDone_);
+    captureDone_ = nullptr;
 
-    if (mp4Param_ && mp4Param_->framesWritten == 0) {
+    if ((mp4Param_ && mp4Param_->framesWritten == 0) ||
+        (gifParam_ && !gifParam_->success)) {
         DeleteFileW(filePath.c_str());
         filePath.clear();
     }

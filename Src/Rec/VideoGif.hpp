@@ -21,6 +21,7 @@ namespace VideoGif {
     struct GifParam
     {
         std::atomic<bool> isFinish;
+        std::atomic<bool> success{ false };
         std::wstring path;
         int w;
         int h;
@@ -63,7 +64,12 @@ namespace VideoGif {
         auto path = toUtf8(param->path);
         gifski* encoder = gifski_new(&setting);
         if (!encoder) return;
-        gifski_set_file_output(encoder, path.data());
+        // 未设置输出 writer 时 add_frame / finish 会永久阻塞（头文件明确警告），
+        // 必须先确认设置成功；失败也要 finish 一次释放句柄。
+        if (gifski_set_file_output(encoder, path.data()) != GIFSKI_OK) {
+            gifski_finish(encoder);
+            return;
+        }
         // 用32位位图采集，天然4字节对齐，无行填充问题
         uint32_t srcRowBytes = param->w * 4;
         std::vector<unsigned char> bgra_buffer(srcRowBytes * param->h);
@@ -76,6 +82,7 @@ namespace VideoGif {
         HGDIOBJ hOldBitmap = SelectObject(hMemDC, hBitmap);
         BITMAPINFO bmi = { sizeof(BITMAPINFOHEADER), param->w, 0-param->h, 1, 32, BI_RGB, 0, 0, 0, 0, 0 };
         auto index{ 0 };
+        bool ok = true;
         const int frameIntervalMs = 1000 / param->fps;
         while (!param->isFinish) {
             auto tickStart = GetTickCount64();
@@ -93,7 +100,13 @@ namespace VideoGif {
                 }
             }
             double timestamp_sec = static_cast<double>(index) / param->fps;
-            gifski_add_frame_rgb(encoder, index, (uint32_t)param->w, dstRowBytes, (uint32_t)param->h, rgb_buffer.data(), timestamp_sec);
+            // 帧号必须连续：加帧失败却继续自增会留下空洞，编码器将永久等待
+            // 那个永不到来的帧号。失败即退出，交给 finish 收尾。
+            if (gifski_add_frame_rgb(encoder, index, (uint32_t)param->w, dstRowBytes,
+                                     (uint32_t)param->h, rgb_buffer.data(), timestamp_sec) != GIFSKI_OK) {
+                ok = false;
+                break;
+            }
             auto elapsed = GetTickCount64() - tickStart;
             int sleepTime = frameIntervalMs - static_cast<int>(elapsed);
             if (sleepTime > 0) {
@@ -101,10 +114,12 @@ namespace VideoGif {
             }
             index += 1;
         }
-        gifski_finish(encoder);
+        // finish 释放句柄，返回码反映最终写盘结果（0 帧时也可能失败）。
+        if (gifski_finish(encoder) != GIFSKI_OK) ok = false;
         SelectObject(hMemDC, hOldBitmap);
         DeleteObject(hBitmap);
         DeleteDC(hMemDC);
         ReleaseDC(nullptr, hScreenDC);
+        param->success = ok;
     }
 }

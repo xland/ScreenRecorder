@@ -31,7 +31,7 @@ constexpr float kToolBarHeight = 32.f;
 constexpr dui::Color kMutedInk = 0xFF646A73;
 
 static const dui::Style kToolBar = dui::Style()
-    .FlexDirection(dui::FlexDirection::Row).AlignItems(dui::Align::Stretch)
+    .FlexDirection(dui::FlexDirection::Row).AlignItems(dui::Align::Center)
     .Background(kPanel);
 
 static const dui::Style kChoice = dui::Style()
@@ -40,7 +40,7 @@ static const dui::Style kChoice = dui::Style()
     .TextAlign(dui::TextAlign::Center).Cursor(dui::Cursor::Hand);
 
 static const dui::Style kIconBtn = dui::Style()
-    .Height(kToolBarHeight).FontFamily(kIconFamily).FontSize(18.f).Color(kMutedInk)
+    .Height(kToolBarHeight).FontFamily(kIconFamily).FontSize(16.f).Color(kMutedInk)
     .Padding(dui::Thickness(10.f, 4.f, 10.f, 0.f))
     .TextAlign(dui::TextAlign::Center).Cursor(dui::Cursor::Hand);
 
