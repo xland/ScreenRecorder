@@ -44,8 +44,11 @@ void CoverWindow::coverDesktop() {
     SetBoundsPx(dui::Rect{ static_cast<float>(g_desktop.left), static_cast<float>(g_desktop.top),
                            static_cast<float>(g_desktop.width()), static_cast<float>(g_desktop.height()) });
     // 全屏 transparent 窗必须设整窗矩形 rgn，否则 DWM 把透明区合成成白板。
-    SetWindowRgn(NativeHandle(),
-                 CreateRectRgn(0, 0, g_desktop.width(), g_desktop.height()), TRUE);
+    // 新 API 收 DIP 绝对几何：物理尺寸换算回 DIP，尺寸变化由 coverDesktop 重设。
+    const float s = Scale();
+    SetRectRegion(dui::Rect{ 0.f, 0.f,
+                             static_cast<float>(g_desktop.width()) / s,
+                             static_cast<float>(g_desktop.height()) / s });
     if (layer_) layer_->refresh();   // rgn 设置会重建合成，强制重绘遮罩
 }
 
