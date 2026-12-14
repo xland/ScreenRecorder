@@ -1,7 +1,7 @@
 1 ICON "Res\\logo.ico"
 
-// 配置可执行文件产品信息
-VS_VERSION_INFO VERSIONINFO
+// 配置可执行文件产品信息；必须是 ID 1，Windows 版本 API 只认 ID 1
+1 VERSIONINFO
 FILEVERSION 0,0,2,0
 PRODUCTVERSION 0,0,2,0
 FILEFLAGSMASK 0x3fL
