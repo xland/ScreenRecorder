@@ -11,9 +11,6 @@ ScreenRect g_desktop;   // 虚拟桌面物理矩形（ToolBar.h 声明，MainApp
 
 namespace {
 
-// 字体图标嵌入 exe 资源；族名由 DUI 持有到进程结束，Style 只存指针也安全。
-static const wchar_t* kIconFamily = dui::LoadFontFamilyFromResource(L"IDR_ICONFONT");
-
 bool captureExclusionSupported() {
     OSVERSIONINFOW vi{ sizeof(vi) };
     auto rtlGetVersion = reinterpret_cast<LONG(WINAPI*)(OSVERSIONINFOW*)>(
@@ -40,9 +37,9 @@ static const dui::Style kChoice = dui::Style()
     .TextAlign(dui::TextAlign::Center).Cursor(dui::Cursor::Hand);
 
 static const dui::Style kIconBtn = dui::Style()
-    .Height(kToolBarHeight).FontFamily(kIconFamily).FontSize(16.f).Color(kMutedInk)
+    .Height(kToolBarHeight).Color(kMutedInk)
     .Padding(dui::Thickness(10.f, 4.f, 10.f, 0.f))
-    .TextAlign(dui::TextAlign::Center).Cursor(dui::Cursor::Hand);
+    .AlignSelf(dui::Align::Center).Cursor(dui::Cursor::Hand);
 
 static const dui::Style kStartBtn = dui::Style()
     .Height(kToolBarHeight).FontSize(13.f).Color(kMutedInk)
@@ -87,6 +84,13 @@ dui::Button* ToolBar::addButton(const wchar_t* text, const dui::Style& style) {
     return Root()->AddChild<dui::Button>(text, style);
 }
 
+dui::Icon* ToolBar::addIcon(dui::IconName name, const dui::Style& style) {
+    dui::Icon* icon = Root()->AddChild<dui::Icon>(style);
+    icon->SetFontSize(16.f);
+    icon->SetIcon(name);
+    return icon;
+}
+
 void ToolBar::excludeFromCapture() {
     // 19041 之前 DWM 把该标记当成"受保护内容"，录制里会变成一块黑，
     // 而不是露出下面的应用画面；ScreenCapture 也做了同样的版本闸门。
@@ -111,7 +115,8 @@ void ToolBar::setAudioEnabled(bool enabled) {
 
 void ToolBar::rebuild() {
     for (dui::Element* child : std::vector<dui::Element*>(Root()->Children())) Root()->RemoveChild(child);
-    mp4_ = gif_ = speaker_ = mic_ = nullptr;
+    mp4_ = gif_ = nullptr;
+    speaker_ = mic_ = nullptr;
     timer_ = nullptr;
 }
 
@@ -153,8 +158,8 @@ void ToolBar::showSetting() {
         .AlignSelf(dui::Align::Center).Background(0xFFDDE0E5);
     Root()->AddChild<dui::Panel>(divider);
 
-    speaker_ = addButton(L"\ue654", kIconBtn);
-    mic_ = addButton(L"\ue73b", kIconBtn);
+    speaker_ = addIcon(dui::IconName::Volume, kIconBtn);
+    mic_ = addIcon(dui::IconName::Microphone, kIconBtn);
     speaker_->When(dui::State::Selected, kIconSelected);
     mic_->When(dui::State::Selected, kIconSelected);
     speaker_->When(dui::State::Hover, kIconHover);

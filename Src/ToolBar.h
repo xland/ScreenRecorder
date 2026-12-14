@@ -42,6 +42,7 @@ private:
     void fitWidth();
     void rebuild();
     dui::Button* addButton(const wchar_t* text, const dui::Style& style);
+    dui::Icon* addIcon(dui::IconName name, const dui::Style& style);
     void syncFormat();
     void setAudioEnabled(bool enabled);
 
@@ -51,7 +52,7 @@ private:
     float widthDip_{ 420.f };
     dui::Button* mp4_{ nullptr };
     dui::Button* gif_{ nullptr };
-    dui::Button* speaker_{ nullptr };
-    dui::Button* mic_{ nullptr };
+    dui::Icon* speaker_{ nullptr };
+    dui::Icon* mic_{ nullptr };
     dui::Text* timer_{ nullptr };
 };
