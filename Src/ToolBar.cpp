@@ -71,7 +71,8 @@ ToolBar::ToolBar()
           .title = L"ScreenRecorder ToolBar", .width = 420.f, .height = kToolBarHeight,
           .frameless = true, .transparent = true,
           .center = false, .resizable = false, .doubleClickMaximize = false,
-          .topmost = true, .toolWindow = true, .noActivate = true }) {
+          .topmost = true, .toolWindow = true, .noActivate = true,
+          .corner = dui::WindowCorner::NoRound }) {
     Root()->OnPointerDown([this](dui::PointerEvent& ev) {
         if (mode_ == Mode::Setting && ev.button == dui::PointerButton::Right) {
             ev.handled = true;

@@ -7,7 +7,8 @@ CoverWindow::CoverWindow()
           .title = L"ScreenRecorder", .width = 800.f, .height = 600.f,
           .frameless = true, .transparent = true,
           .center = false, .resizable = false, .doubleClickMaximize = false,
-          .topmost = true, .toolWindow = true, .noActivate = true }) {}
+          .topmost = true, .toolWindow = true, .noActivate = true,
+          .corner = dui::WindowCorner::NoRound }) {}
 
 void CoverWindow::initWindowRects() { layer_->initWindowRects(NativeHandle()); }
 
