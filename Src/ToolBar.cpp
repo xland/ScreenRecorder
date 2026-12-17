@@ -34,35 +34,35 @@ static const dui::Style kToolBar = dui::Style()
 static const dui::Style kChoice = dui::Style()
     .Height(kToolBarHeight).FontSize(13.f).Color(kMutedInk)
     .Padding(dui::Thickness(10.f, 4.f, 10.f, 0.f))
-    .TextAlign(dui::TextAlign::Center).Cursor(dui::Cursor::Hand);
+    .TextAlign(dui::TextAlign::Center).Cursor(dui::Cursor::Hand)
+    .When(dui::State::Selected, dui::Style().Background(0xFFD9E9FF).Color(kBlue))
+    .When(dui::State::Hover, dui::Style().Background(0xFFE7EEF8).Opacity(0.9f));
 
 static const dui::Style kIconBtn = dui::Style()
     .Height(kToolBarHeight).Color(kMutedInk)
     .Padding(dui::Thickness(10.f, 4.f, 10.f, 0.f))
-    .AlignSelf(dui::Align::Center).Cursor(dui::Cursor::Hand);
+    .AlignSelf(dui::Align::Center).Cursor(dui::Cursor::Hand)
+    .When(dui::State::Selected, dui::Style().Color(kBlue))
+    .When(dui::State::Hover, dui::Style().Color(kBlue))
+    .When(dui::State::Disabled, dui::Style().Color(0xFFC9CDD4));
 
 static const dui::Style kStartBtn = dui::Style()
     .Height(kToolBarHeight).FontSize(13.f).Color(kMutedInk)
     .Padding(dui::Thickness(12.f, 4.f, 12.f, 0.f))
-    .TextAlign(dui::TextAlign::Center).Cursor(dui::Cursor::Hand).FlexShrink(0.f);
+    .TextAlign(dui::TextAlign::Center).Cursor(dui::Cursor::Hand).FlexShrink(0.f)
+    .When(dui::State::Hover, dui::Style().Color(kBlue));
 
 static const dui::Style kQuitBtn = dui::Style()
     .Height(kToolBarHeight).FontSize(13.f).Color(kMutedInk)
     .Padding(dui::Thickness(10.f, 4.f, 10.f, 0.f))
-    .TextAlign(dui::TextAlign::Center).Cursor(dui::Cursor::Hand).FlexShrink(0.f);
+    .TextAlign(dui::TextAlign::Center).Cursor(dui::Cursor::Hand).FlexShrink(0.f)
+    .When(dui::State::Hover, dui::Style().Color(kRed));
 
 static const dui::Style kStopBtn = dui::Style()
     .Height(kToolBarHeight).FontSize(13.f).Color(kWhite).Background(kRed)
     .Padding(dui::Thickness(12.f, 4.f, 12.f, 0.f))
-    .TextAlign(dui::TextAlign::Center).Cursor(dui::Cursor::Hand).FlexShrink(0.f);
-
-static const dui::Style kChoiceSelected = dui::Style().Background(0xFFD9E9FF).Color(kBlue);
-static const dui::Style kChoiceHover = dui::Style().Background(0xFFE7EEF8).Opacity(0.9f);
-static const dui::Style kIconSelected = dui::Style().Color(kBlue);
-static const dui::Style kIconHover = dui::Style().Color(kBlue);
-static const dui::Style kStartHover = dui::Style().Color(kBlue);
-static const dui::Style kQuitHover = dui::Style().Color(kRed);
-static const dui::Style kStopHover = dui::Style().Background(0xFFF0666F);
+    .TextAlign(dui::TextAlign::Center).Cursor(dui::Cursor::Hand).FlexShrink(0.f)
+    .When(dui::State::Hover, dui::Style().Background(0xFFF0666F));
 
 }  // namespace
 
@@ -109,7 +109,6 @@ void ToolBar::setAudioEnabled(bool enabled) {
     for (auto* btn : { speaker_, mic_ }) {
         if (!btn) continue;
         btn->SetState(dui::State::Disabled, !enabled);
-        btn->When(dui::State::Disabled, dui::Style().Color(0xFFC9CDD4));
     }
 }
 
@@ -138,10 +137,6 @@ void ToolBar::showSetting() {
     applyStyle();
     mp4_ = addButton(L"MP4", kChoice);
     gif_ = addButton(L"GIF", kChoice);
-    for (dui::Button* btn : { mp4_, gif_ }) {
-        btn->When(dui::State::Selected, kChoiceSelected);
-        btn->When(dui::State::Hover, kChoiceHover);
-    }
     mp4_->OnClick([this](dui::PointerEvent&) {
         host_->setFormat(RecordFormat::Mp4);
         syncFormat();
@@ -160,10 +155,6 @@ void ToolBar::showSetting() {
 
     speaker_ = addIcon(dui::IconName::Volume, kIconBtn);
     mic_ = addIcon(dui::IconName::Microphone, kIconBtn);
-    speaker_->When(dui::State::Selected, kIconSelected);
-    mic_->When(dui::State::Selected, kIconSelected);
-    speaker_->When(dui::State::Hover, kIconHover);
-    mic_->When(dui::State::Hover, kIconHover);
     speaker_->OnClick([this](dui::PointerEvent& ev) {
         if (speaker_->HasState(dui::State::Disabled)) { ev.handled = true; return; }
         host_->setSpeaker(!host_->useSpeaker());
@@ -180,10 +171,8 @@ void ToolBar::showSetting() {
     Root()->AddChild<dui::Panel>(divider);
 
     dui::Button* start = addButton(L"开始录制", kStartBtn);
-    start->When(dui::State::Hover, kStartHover);
     start->OnClick([this](dui::PointerEvent&) { host_->onStart(); });
     dui::Button* quit = addButton(L"退出", kQuitBtn);
-    quit->When(dui::State::Hover, kQuitHover);
     quit->OnClick([this](dui::PointerEvent&) { host_->onCancel(); });
 
     syncFormat();
@@ -200,7 +189,6 @@ void ToolBar::showRecording(int elapsed, int limit) {
         .AlignSelf(dui::Align::Center).FontSize(14.f).Color(kInk).Width(124.f)
         .TextAlign(dui::TextAlign::Center));
     dui::Button* stop = addButton(L"结束录制", kStopBtn);
-    stop->When(dui::State::Hover, kStopHover);
     stop->OnClick([this](dui::PointerEvent&) { host_->onStop(); });
     updateTimer(elapsed, limit);
     fitWidth();
