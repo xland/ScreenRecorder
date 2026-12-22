@@ -11,13 +11,6 @@ ScreenRect g_desktop;   // 虚拟桌面物理矩形（ToolBar.h 声明，MainApp
 
 namespace {
 
-bool captureExclusionSupported() {
-    OSVERSIONINFOW vi{ sizeof(vi) };
-    auto rtlGetVersion = reinterpret_cast<LONG(WINAPI*)(OSVERSIONINFOW*)>(
-        GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "RtlGetVersion"));
-    return rtlGetVersion != nullptr && rtlGetVersion(&vi) == 0 && vi.dwBuildNumber >= 19041;
-}
-
 dui::String formatTime(int seconds) {
     wchar_t buf[32];
     swprintf_s(buf, L"%02d:%02d", seconds / 60, seconds % 60);
@@ -72,7 +65,7 @@ ToolBar::ToolBar()
           .frameless = true, .transparent = true,
           .center = false, .resizable = false, .doubleClickMaximize = false,
           .topmost = true, .toolWindow = true, .noActivate = true,
-          .corner = dui::WindowCorner::NoRound }) {
+          .excludeFromCapture = true, .corner = dui::WindowCorner::NoRound }) {
     Root()->OnPointerDown([this](dui::PointerEvent& ev) {
         if (mode_ == Mode::Setting && ev.button == dui::PointerButton::Right) {
             ev.handled = true;
@@ -90,13 +83,6 @@ dui::Icon* ToolBar::addIcon(dui::IconName name, const dui::Style& style) {
     icon->SetFontSize(16.f);
     icon->SetIcon(name);
     return icon;
-}
-
-void ToolBar::excludeFromCapture() {
-    // 19041 之前 DWM 把该标记当成"受保护内容"，录制里会变成一块黑，
-    // 而不是露出下面的应用画面；ScreenCapture 也做了同样的版本闸门。
-    if (!captureExclusionSupported()) return;
-    SetWindowDisplayAffinity(NativeHandle(), WDA_EXCLUDEFROMCAPTURE);
 }
 
 void ToolBar::syncFormat() {

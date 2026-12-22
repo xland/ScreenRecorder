@@ -20,25 +20,10 @@ bool CoverWindow::OnNcHitTest(dui::Vec2, dui::HitTestCode& hit) {
 
 void CoverWindow::setMouseThrough(bool v) {
     mouseThrough_ = v;
-    HWND hwnd = NativeHandle();
-    if (hwnd != nullptr) {
-        LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
-        if (v) {
-            ex |= WS_EX_LAYERED;
-            ex |= WS_EX_TRANSPARENT;
-        } else {
-            ex &= ~static_cast<LONG_PTR>(WS_EX_TRANSPARENT);
-            ex &= ~static_cast<LONG_PTR>(WS_EX_LAYERED);
-        }
-        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex);
-        if (v) {
-            if (GetCapture() == hwnd) ReleaseCapture();
-            SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);
-        }
-        SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
-                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
-    }
-    coverDesktop();   // 重建合成后重新设 rgn 并触发遮罩重绘
+    SetMouseThrough(v);
+    // 切换穿透会带 SWP_FRAMECHANGED 重算窗口框架：重设整窗 rgn 并强制重绘遮罩，
+    // 避免扩展样式变化后透明区未被遮罩覆盖/重绘而露出白底。
+    coverDesktop();
 }
 
 void CoverWindow::coverDesktop() {
@@ -53,7 +38,7 @@ void CoverWindow::coverDesktop() {
     if (layer_) layer_->refresh();   // rgn 设置会重建合成，强制重绘遮罩
 }
 
-LRESULT CALLBACK CoverWindow::cursorSubclass(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp,
+LRESULT CALLBACK CoverWindow::hotkeySubclass(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp,
                                              UINT_PTR, DWORD_PTR ref) {
     auto* self = reinterpret_cast<CoverWindow*>(ref);
     if (msg == WM_HOTKEY && wp == 1) {
@@ -61,34 +46,12 @@ LRESULT CALLBACK CoverWindow::cursorSubclass(HWND hwnd, UINT msg, WPARAM wp, LPA
         return 0;
     }
     if (msg == WM_NCDESTROY) UnregisterHotKey(hwnd, 1);
-    if (msg == WM_SETCURSOR && LOWORD(lp) == HTCLIENT && self->layer_ != nullptr) {
-        POINT pt{};
-        GetCursorPos(&pt);
-        ScreenToClient(hwnd, &pt);
-        const float s = self->Scale();
-        const dui::Vec2 dip{ pt.x / s, pt.y / s };
-        const SelectionLayer::Handle h = self->layer_->hitHandle(dip);
-        LPCWSTR idc = nullptr;
-        switch (h) {
-            case SelectionLayer::Handle::LT: case SelectionLayer::Handle::RB: idc = IDC_SIZENWSE; break;
-            case SelectionLayer::Handle::RT: case SelectionLayer::Handle::LB: idc = IDC_SIZENESW; break;
-            case SelectionLayer::Handle::T:  case SelectionLayer::Handle::B:  idc = IDC_SIZENS; break;
-            case SelectionLayer::Handle::L:  case SelectionLayer::Handle::R:  idc = IDC_SIZEWE; break;
-            case SelectionLayer::Handle::Move: idc = IDC_SIZEALL; break;
-            default: break;
-        }
-        if (idc != nullptr) {
-            SetCursor(LoadCursorW(nullptr, idc));
-            return TRUE;   // 阻止 DUI 默认箭头覆盖
-        }
-    }
     return DefSubclassProc(hwnd, msg, wp, lp);
 }
 
 void CoverWindow::OnCreate() {
-    SetCursor(LoadCursorW(nullptr, IDC_CROSS));
     RegisterHotKey(NativeHandle(), 1, 0, VK_ESCAPE);
-    SetWindowSubclass(NativeHandle(), &CoverWindow::cursorSubclass, 1,
+    SetWindowSubclass(NativeHandle(), &CoverWindow::hotkeySubclass, 1,
                       reinterpret_cast<DWORD_PTR>(this));
     dui::Panel* root = Root();
     root->SetStyle(dui::Style().FlexDirection(dui::FlexDirection::Column));
@@ -100,6 +63,19 @@ void CoverWindow::OnCreate() {
         .FontSize(48.f).Color(kWhite)
         .TextAlign(dui::TextAlign::Center));
     layer_->bindDigit(digit_);
+
+    // 启动时序：先枚举可见窗口并用当前光标确定高亮区域，再铺满桌面让首帧绘制遮罩。
+    // OnCreate 时窗口尚未显示（AddWindow 会在首帧渲染之后才 Show），因此首帧可见时
+    // 已经是带高亮挖空的全屏遮罩，不会先以默认尺寸/空选区显示而闪烁。
+    layer_->initWindowRects(NativeHandle());
+    POINT pt{};
+    if (GetCursorPos(&pt)) {
+        const float s = Scale();
+        layer_->highlightAt(dui::Vec2{
+            static_cast<float>(pt.x - g_desktop.left) / s,
+            static_cast<float>(pt.y - g_desktop.top) / s });
+    }
+    coverDesktop();
 }
 
 void CoverWindow::OnDpiChanged(const dui::DpiChanged&) { coverDesktop(); }

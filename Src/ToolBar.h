@@ -35,7 +35,6 @@ public:
 
     void show() { Show(); }
     void hide() { Hide(); }
-    void excludeFromCapture();
 
 private:
     void applyStyle();

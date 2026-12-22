@@ -23,7 +23,7 @@ protected:
     void OnDpiChanged(const dui::DpiChanged&) override;
 
 private:
-    static LRESULT CALLBACK cursorSubclass(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp,
+    static LRESULT CALLBACK hotkeySubclass(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp,
                                            UINT_PTR, DWORD_PTR ref);
 
     SelectionLayer* layer_{ nullptr };

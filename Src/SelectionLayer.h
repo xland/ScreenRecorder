@@ -17,6 +17,8 @@ public:
     void setLocked(bool v) noexcept { locked_ = v; }   // 选区完成后停止高亮吸附
     void refresh() { InvalidatePaint(); }              // 强制重绘（首帧遮罩）
     void initWindowRects(HWND self);
+    // 启动期：先用光标位置确定高亮窗口，再由首帧绘制遮罩（避免空选区先闪一下）。
+    void highlightAt(dui::Vec2 pos);
     void setOnAdjust(std::function<void(bool)> fn) { onAdjust_ = std::move(fn); }  // true=开始调整 false=结束
     void setOnCancel(std::function<void()> fn) { onCancel_ = std::move(fn); }
 
@@ -41,6 +43,7 @@ protected:
 
 private:
     float scale() const { return GetWindow()->Scale(); }
+    void updateCursor(Handle h);
     ScreenRect toScreenRect(float x0, float y0, float x1, float y1) const;
     ScreenRect handleAt(Handle h, dui::Vec2 pos) const;
 
@@ -52,6 +55,7 @@ private:
     Stage stage_{ Stage::Select };
     ScreenRect sel_{};
     dui::Vec2 press_{};
+    dui::Vec2 lastPos_{};
     bool dragging_{ false }, moved_{ false }, locked_{ false }, hoverInit_{ false };
     dui::Vec2 hoverPos_{};
     std::vector<ScreenRect> winRects_;

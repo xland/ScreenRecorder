@@ -1,7 +1,6 @@
 #include "MainApp.h"
 #include "Cli.h"
 
-#include "DUI/Core/Dispatcher.h"
 #include <algorithm>
 #include <cstdio>
 #include <dwmapi.h>
@@ -188,11 +187,8 @@ int MainApp::runCli(const CliOptions& options) {
     }
 
     if (!app_.AddWindow(cover_)) return 1;
-    cover_.coverDesktop();
     if (!app_.AddWindow(toolbar_)) return 1;
-    toolbar_.excludeFromCapture();
     toolbar_.setHost(this);
-    toolbar_.SetTopmost(true);
     cover_.setOnEscape([this] { onCancel(); });
     cover_.Hide();
     toolbar_.Hide();
@@ -213,12 +209,9 @@ int MainApp::run() {
         static_cast<long>(virtualBounds.Right()), static_cast<long>(virtualBounds.Bottom()) };
 
     if (!app_.AddWindow(cover_)) return 1;
-    cover_.coverDesktop();
     if (!app_.AddWindow(toolbar_)) return 1;
     toolbar_.Hide();
-    toolbar_.excludeFromCapture();
     toolbar_.setHost(this);
-    toolbar_.SetTopmost(true);   // 独立窗口压在覆盖层之上，接收工具栏鼠标
     cover_.setOnEscape([this] { onCancel(); });
     cover_.layer()->setOnSelected([this](ScreenRect r) { onSelectionDone(r); });
     cover_.layer()->setOnAdjust([this](bool begin) {
@@ -232,6 +225,5 @@ int MainApp::run() {
         }
     });
     cover_.layer()->setOnCancel([this] { onCancel(); });
-    cover_.initWindowRects();
     return app_.Run();
 }

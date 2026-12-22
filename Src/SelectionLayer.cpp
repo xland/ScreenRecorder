@@ -14,10 +14,31 @@ constexpr dui::Color kMask = 0x77000000;
 void SelectionLayer::setStage(Stage s) {
     stage_ = s;
     if (s == Stage::Recording && digit_) digit_->SetText(L"");   // 清掉残留的倒计时数字
+    updateCursor(s == Stage::Adjust ? hitHandle(lastPos_) : Handle::None);
     InvalidatePaint();
 }
 
+void SelectionLayer::updateCursor(Handle h) {
+    // 指针形态交给 DUI 样式驱动（WM_SETCURSOR 按命中链解析 Prop::Cursor）。
+    dui::Cursor c = dui::Cursor::Crosshair;
+    switch (h) {
+        case Handle::LT: case Handle::RB: c = dui::Cursor::SizeNWSE; break;
+        case Handle::RT: case Handle::LB: c = dui::Cursor::SizeNESW; break;
+        case Handle::T:  case Handle::B:  c = dui::Cursor::SizeNS; break;
+        case Handle::L:  case Handle::R:  c = dui::Cursor::SizeWE; break;
+        case Handle::Move: c = dui::Cursor::SizeAll; break;
+        default: break;
+    }
+    Set(dui::Prop::Cursor, c);
+}
+
 void SelectionLayer::initWindowRects(HWND self) { initWinRects(self); }
+
+void SelectionLayer::highlightAt(dui::Vec2 pos) {
+    hoverInit_ = true;
+    hoverPos_ = pos;
+    highlightWindow(pos);
+}
 
 // 按选区边界把整个覆盖窗口切成九宫格：外围八块各对应一个手柄，内部为 Move。
 // 例如左上角块 = 从选区左上角一直延伸到屏幕左上角（窗口左上角为原点）。
@@ -114,6 +135,7 @@ bool SelectionLayer::HandlePointerDown(dui::PointerEvent& ev) {
         adjusting_ = h;
         adjustSel_ = sel_;
         press_ = ev.pos;
+        updateCursor(h);
         // 按下即把该角 / 那条边落到鼠标处（其余端点保持按下前的位置）。
         sel_ = handleAt(h, ev.pos);
         InvalidatePaint();
@@ -131,7 +153,9 @@ bool SelectionLayer::HandlePointerDown(dui::PointerEvent& ev) {
 }
 
 bool SelectionLayer::HandlePointerMove(dui::PointerEvent& ev) {
+    lastPos_ = ev.pos;
     if (stage_ == Stage::Adjust) {
+        updateCursor(adjusting_ != Handle::None ? adjusting_ : hitHandle(ev.pos));
         if (adjusting_ == Handle::None) return false;
         const ScreenRect n = handleAt(adjusting_, ev.pos);
         if (n.left != sel_.left || n.top != sel_.top ||
@@ -175,6 +199,7 @@ bool SelectionLayer::HandlePointerUp(dui::PointerEvent& ev) {
     if (stage_ == Stage::Adjust) {
         if (adjusting_ == Handle::None) return false;
         adjusting_ = Handle::None;
+        updateCursor(hitHandle(ev.pos));
         if (onAdjust_) onAdjust_(false);   // 重新定位并显示工具条
         return true;
     }
